@@ -10,11 +10,15 @@ export type CommitContributionsByRepository = Array<{
         totalCount: number;
     };
     repository: {
-        primaryLanguage: {
-            name: string;
-            /** "#RRGGBB" */
-            color: string | null;
-        } | null;
+        languages: {
+            edges: Array<{
+                size: number;
+                node: {
+                    name: string;
+                    color: string | null;
+                };
+            }>;
+        };
     };
 }>;
 
@@ -109,9 +113,14 @@ export const fetchFirst = async (
                         }
                         commitContributionsByRepository(maxRepositories: ${maxReposOneQuery}) {
                             repository {
-                                primaryLanguage {
-                                    name
-                                    color
+                                languages(first: 10, orderBy: {field: SIZE, direction: DESC}) {
+                                    edges {
+                                        size
+                                        node {
+                                            name
+                                            color
+                                        }
+                                    }
                                 }
                             }
                             contributions {

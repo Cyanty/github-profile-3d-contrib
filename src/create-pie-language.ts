@@ -2,7 +2,7 @@ import * as d3 from 'd3';
 import * as type from './type';
 
 const OTHER_NAME = 'other';
-const OTHER_COLOR = '#444444';
+const OTHER_COLOR = '#00000038';
 
 export const createPieLanguage = (
     svg: d3.Selection<SVGSVGElement, unknown, null, unknown>,
@@ -18,18 +18,7 @@ export const createPieLanguage = (
         return;
     }
 
-    const languages = userInfo.contributesLanguage.slice(0, 5);
-    const sumContrib = languages
-        .map((lang) => lang.contributions)
-        .reduce((a, b) => a + b, 0);
-    const otherContributions = userInfo.totalCommitContributions - sumContrib;
-    if (0 < otherContributions) {
-        languages.push({
-            language: OTHER_NAME,
-            color: OTHER_COLOR,
-            contributions: otherContributions,
-        });
-    }
+    const languages = userInfo.contributesLanguage.slice(0, 10);
 
     const isAnimate = settings.growingAnimation || isForcedAnimation;
     const animeSteps = 5;

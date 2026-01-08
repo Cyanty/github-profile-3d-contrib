@@ -38,7 +38,7 @@ export const main = async (): Promise<void> => {
             maxRepos,
             year,
         );
-        const userInfo = aggregate.aggregateUserInfo(response);
+        const userInfo = await aggregate.aggregateUserInfo(response);
 
         if (process.env.SETTING_JSON) {
             const settingFile = r.readSettingJson(process.env.SETTING_JSON);

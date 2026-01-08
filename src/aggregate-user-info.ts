@@ -1,7 +1,9 @@
 import * as client from './github-graphql';
 import * as type from './type';
+import * as parseSvg from './parse-svg';
 
-const OTHER_COLOR = '#444444';
+const USERNAME = process.env.USERNAME || 'cyanty';
+const OTHER_COLOR = '#00000038';
 
 const toNumberContributionLevel = (level: type.ContributionLevel): number => {
     switch (level) {
@@ -28,9 +30,9 @@ const compare = (num1: number, num2: number): number => {
     }
 };
 
-export const aggregateUserInfo = (
+export const aggregateUserInfo = async (
     response: client.ResponseType,
-): type.UserInfo => {
+): Promise<type.UserInfo> => {
     if (!response.data) {
         if (response.errors && response.errors.length) {
             throw new Error(response.errors[0].message);
@@ -51,26 +53,37 @@ export const aggregateUserInfo = (
         }));
     const contributesLanguage: { [language: string]: type.LangInfo } = {};
     user.contributionsCollection.commitContributionsByRepository
-        .filter((repo) => repo.repository.primaryLanguage)
         .forEach((repo) => {
-            const language = repo.repository.primaryLanguage?.name || '';
-            const color = repo.repository.primaryLanguage?.color || OTHER_COLOR;
-            const contributions = repo.contributions.totalCount;
+            const totalContributions = repo.contributions.totalCount;
+            const languages = repo.repository.languages.edges;
+            const totalSize = languages.reduce((sum, edge) => sum + edge.size, 0);
 
-            const info = contributesLanguage[language];
-            if (info) {
-                info.contributions += contributions;
-            } else {
-                contributesLanguage[language] = {
-                    language: language,
-                    color: color,
-                    contributions: contributions,
-                };
-            }
+            languages.forEach((langEdge) => {
+                const language = langEdge.node.name;
+                const color = langEdge.node.color || OTHER_COLOR;
+                const percentage = langEdge.size / totalSize;
+
+                const languageContributions = Math.round(totalContributions * percentage);
+
+                if (languageContributions > 0) {
+                    const info = contributesLanguage[language];
+                    if (info) {
+                        info.contributions += languageContributions;
+                    } else {
+                        contributesLanguage[language] = {
+                            language: language,
+                            color: color,
+                            contributions: languageContributions,
+                        };
+                    }
+                }
+            });
         });
-    const languages: Array<type.LangInfo> = Object.values(
-        contributesLanguage,
-    ).sort((obj1, obj2) => -compare(obj1.contributions, obj2.contributions));
+
+    const languages_svg = await parseSvg.fetchAndParseSvg(USERNAME, 10, 'HTML,CSS');
+    const languages: Array<type.LangInfo> = languages_svg.sort(
+        (obj1, obj2) => -compare(obj1.contributions, obj2.contributions)
+    );
 
     const totalForkCount = user.repositories.nodes
         .map((node) => node.forkCount)
@@ -78,6 +91,7 @@ export const aggregateUserInfo = (
     const totalStargazerCount = user.repositories.nodes
         .map((node) => node.stargazerCount)
         .reduce((num1, num2) => num1 + num2, 0);
+
     const userInfo: type.UserInfo = {
         isHalloween:
             user.contributionsCollection.contributionCalendar.isHalloween,
